@@ -98,12 +98,12 @@ function BoardAddForm({ token }: { token: string | null }) {
               <Input {...board_name_validation} errors={errors} />
             </div>
 
-            <div className="submit-button mt-6 mb-2">
+            <div className="submit-button mt-6 mb-2 flex justify-center">
               <button
                 type="submit"
                 className="
                   flex items-center justify-center gap-2
-                  p-1 mx-auto w-48 font-semibold text-center rounded-full
+                  p-1 mx-1 w-48 font-semibold text-center rounded-full
                   bg-emerald-500/80 hover:bg-emerald-500
                   dark:bg-emerald-400/70 dark:hover:bg-emerald-400/90
                   backdrop-blur-md
@@ -121,6 +121,27 @@ function BoardAddForm({ token }: { token: string | null }) {
                 {createBoardLoadingStatus === LoadingStatusEnum.pending
                   ? "Adding board..."
                   : "Add board"}
+              </button>
+              <button
+                className="
+                  flex items-center justify-center gap-2
+                  p-1 mx-1 w-48 font-semibold text-center rounded-full
+                  bg-red-500/80 hover:bg-red-500
+                  dark:bg-red-400/70 dark:hover:bg-red-400/90
+                  backdrop-blur-md
+                  border border-white/30 dark:border-white/20
+                  shadow-lg shadow-emerald-500/20
+                  hover:shadow-emerald-500/40
+                  transition-all duration-200
+                  cursor-pointer
+                  disabled:opacity-60 disabled:cursor-not-allowed
+                "
+                onClick={() => handleCancelAddNewBoardClick()}
+                disabled={
+                  createBoardLoadingStatus === LoadingStatusEnum.pending
+                }
+              >
+                Cancel
               </button>
             </div>
           </form>

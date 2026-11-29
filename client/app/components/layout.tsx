@@ -29,6 +29,7 @@ import {
 import log from "~/utils/logger";
 import Header from "./header";
 import ServerErrorModal from "./server-error-modal";
+import UserEditModal from "./user-edit-modal";
 
 const logger = log.getLogger("layout logger");
 logger.setLevel(import.meta.env.DEV ? "debug" : "warn");
@@ -37,6 +38,7 @@ function MainLayout() {
   const dispatch = useAppDispatch();
   const errors = useAppSelector((state: RootState) => state.errorSlice.errors);
   const [showError, setShowError] = useState(false);
+  const [showUserEditModal, setShowUserEditModal] = useState(false);
   const currentUser = useAppSelector((state) => state.sessionSlice.currentUser);
   const token = getTokenCookie();
   const wsData = useAppSelector((state) => state.socketSlice.data);
@@ -108,7 +110,7 @@ function MainLayout() {
 
   return (
     <div className="main-layout-component">
-      <Header />
+      <Header setShowUserEditModal={setShowUserEditModal} />
       {/* <FormSubmissionStatusModal /> */}
       <ServerErrorModal
         showError={showError}
@@ -116,6 +118,19 @@ function MainLayout() {
         errors={errors}
       />
       <Outlet />
+      {/* <Outlet context={{ showUserEditModal, setShowUserEditModal }} /> */}
+      {showUserEditModal && (
+        <div
+          className="absolute w-full lg:w-1/2 top-30 xl:top-24 left-0 lg:left-1/4 backdrop-blur-sm
+          bg-gray-100/30 dark:bg-gray-700/40
+          border border-white/40 dark:border-white/10
+          shadow-[0_8px_32px_rgba(31,38,135,0.15)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.45)]
+          ring-1 ring-inset ring-white/20 dark:ring-white/5
+          transition-colors duration-300"
+        >
+          <UserEditModal setShow={setShowUserEditModal} />
+        </div>
+      )}
     </div>
   );
 }

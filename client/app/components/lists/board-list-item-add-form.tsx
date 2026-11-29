@@ -72,10 +72,10 @@ function BoardListAddForm({
             <div className="list-add-form-inputs">
               <Input {...board_list_name_validation} errors={errors} />
             </div>
-            <div className="submit-button mt-5 mb-5">
+            <div className="submit-button mt-5 mb-5 flex justify-center">
               <button
                 type="submit"
-                className="flex items-center justify-center gap-1 px-4 mx-auto font-semibold text-center dark:text-gray-100 text-gray-700 rounded-full
+                className="flex items-center justify-center w-48 px-4 mx-1 font-semibold text-center dark:text-gray-100 text-gray-700 rounded-full
                   bg-emerald-500/80 hover:bg-emerald-500
                   dark:bg-emerald-400/70 dark:hover:bg-emerald-400/90
                   backdrop-blur-md
@@ -89,6 +89,26 @@ function BoardListAddForm({
                 {createNewListLoadingStatus === LoadingStatusEnum.pending
                   ? "Adding..."
                   : "Add list"}
+              </button>
+              <button
+                className="
+                  flex items-center justify-center w-48 px-4 mx-1 font-semibold text-center rounded-full
+                  bg-red-500/80 hover:bg-red-500
+                  dark:bg-red-400/70 dark:hover:bg-red-400/90
+                  backdrop-blur-md
+                  border border-white/30 dark:border-white/20
+                  shadow-lg shadow-emerald-500/20
+                  hover:shadow-emerald-500/40
+                  transition-all duration-200
+                  cursor-pointer
+                  disabled:opacity-60 disabled:cursor-not-allowed
+                "
+                onClick={() => handleCancelCreateNewListClick()}
+                disabled={
+                  createNewListLoadingStatus === LoadingStatusEnum.pending
+                }
+              >
+                Cancel
               </button>
             </div>
           </form>

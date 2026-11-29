@@ -154,6 +154,9 @@ async def update_owned_board(
     await db.refresh(board, attribute_names=["owner"])
     board_data = BoardResponse.model_validate(board).model_dump(mode="json")
     channel_name = f"boards:{board.id}"
+    await manager.router_broadcast(
+        channel_name=channel_name, event="board_updated", data=board_data
+    )
     if channel_name in manager.channels:
         for websocket in manager.channels[channel_name]:
             await manager.send_personal_message(
@@ -482,7 +485,7 @@ async def delete_board_member(
     # user_data = UserPublicResponse.model_validate(user).model_dump(mode="json")
     board_data = BoardResponse.model_validate(board).model_dump(mode="json")
     board_channel = f"boards:{board_id}"
-    
+
     # 1. Broadcast to board channel - all members see member removed
     if board_channel in manager.channels:
         for websocket in manager.channels[board_channel]:
@@ -512,7 +515,7 @@ async def delete_board_member(
                     "member_id": user.id,
                 },
             )
-    
+
         # Cleanup: remove connections from board channel and user channel
         for connection in manager.active_connections[user.id]:
             if board_channel in manager.channels:

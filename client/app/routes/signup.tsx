@@ -71,6 +71,7 @@ function Signup() {
           last_name: data.last_name,
           email: data.email,
           password: data.password,
+          confirm: data.confirm,
         }),
       ).unwrap();
       dispatch(clearError());
@@ -100,11 +101,11 @@ function Signup() {
               <Input {...password_validation} errors={errors} />
               <Input
                 {...confirm_validation}
-                validation={{
-                  ...confirm_validation.validation,
-                  validate: (value: string) =>
-                    value === pass_field || "Passwords do not match",
-                }}
+                // validation={{
+                //   ...confirm_validation.validation,
+                //   validate: (value: string) =>
+                //     value === pass_field || "Passwords do not match",
+                // }}
                 errors={errors}
               />
             </div>

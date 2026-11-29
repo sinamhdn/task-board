@@ -23,6 +23,7 @@ class ErrorMessage(TypedDict):
 
 form_fields = [
     "email",
+    "oldpass"
     "password",
     "confirm",
     "first_name",

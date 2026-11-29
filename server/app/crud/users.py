@@ -2,14 +2,15 @@
 from typing import List, Optional
 
 from fastapi import HTTPException, status
+from pymysql import IntegrityError
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import select  # Session,
 
 from ..models.users import User
 from ..schemas.users import UserCreateRequest, UserUpdateRequest
 from ..utils.auth import set_password, verify_password
 from ..utils.db import get_order_column
+from ..utils.file import delete_profile_image
 
 
 class UserCRUD:
@@ -74,39 +75,131 @@ class UserCRUD:
         set_password(new_user, user_data.password)
 
         session.add(new_user)
-        await session.commit()
+        try:
+            await session.commit()
+        except IntegrityError:
+            await session.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail={"field": "email", "msg": "Email already registered"},
+            )
         await session.refresh(new_user)
         return new_user
+
+    # mutating value before raising leaves dirty code so we moved all mutation to later
+    # @staticmethod
+    # async def update_user(
+    #     session: AsyncSession, user: User, user_data: UserUpdateRequest
+    # ) -> User:
+    #     """Update user information."""
+    #     if user_data.email is not None and user_data.email != user.email:
+    #         # Conflict check (case-insensitive), excluding the current user
+    #         result = await session.execute(
+    #             select(User).where(
+    #                 func.lower(User.email) == user_data.email.lower(),
+    #                 User.id != user.id,
+    #             )
+    #         )
+    #         if result.scalars().first():
+    #             raise HTTPException(
+    #                 status_code=status.HTTP_400_BAD_REQUEST,
+    #                 detail={"field": "email", "msg": "Email already registered"},
+    #             )
+    #         user.email = user_data.email
+    #     # update user_image with a different endpoint
+    #     # if user_data.image_file is not None:
+    #     # user.image_file = user_data.image_file
+    #     if user_data.first_name is not None:
+    #         user.first_name = user_data.first_name
+    #     if user_data.last_name is not None:
+    #         user.last_name = user_data.last_name
+    #     if user_data.oldpass and user_data.password and user_data.confirm:
+    #         if not verify_password(user, user_data.oldpass):
+    #             raise HTTPException(
+    #                 status_code=status.HTTP_400_BAD_REQUEST,
+    #                 detail={"field": "oldpass", "msg": "Old password is not correct"},
+    #             )
+    #         if user_data.password != user_data.confirm:
+    #             raise HTTPException(
+    #                 status_code=status.HTTP_400_BAD_REQUEST,
+    #                 detail={"field": "oldpass", "msg": "Passwords doesnt match"},
+    #             )
+    #         set_password(user, password=user_data.password)
+    #     try:
+    #         await session.commit()
+    #     except IntegrityError:
+    #         # Handles the race where another request inserted the email first
+    #         await session.rollback()
+    #         raise HTTPException(
+    #             status_code=status.HTTP_400_BAD_REQUEST,
+    #             detail={"field": "email", "msg": "Email already registered"},
+    #         )
+    #     await session.refresh(user)
+    #     return user
 
     @staticmethod
     async def update_user(
         session: AsyncSession, user: User, user_data: UserUpdateRequest
     ) -> User:
-        """Update user information"""
-        if (
-            user_data.email is not None
-            and user_data.email.lower() != user.email.lower()
-        ):
+        """Update user information."""
+        # ---- 1. Validate everything before mutating anything ----
+        email_changing = user_data.email is not None and user_data.email != user.email
+        if email_changing and user_data.email:
             result = await session.execute(
-                select(User).where(func.lower(User.email) == user_data.email.lower())
+                select(User).where(
+                    func.lower(User.email) == user_data.email.lower(),
+                    User.id != user.id,
+                )
             )
-            existing_user = result.scalars().first()
-            if existing_user:
+            if result.scalars().first():
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail={"field": "email", "msg": "Email already registered"},
                 )
-
-        if user_data.email is not None:
+        password_changing = user_data.password is not None
+        if password_changing:
+            # Belt-and-braces if the schema validator is ever bypassed/removed
+            if user_data.oldpass is None:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail={"field": "oldpass", "msg": "Current password is required"},
+                )
+            # schema validator runs before this you may never need this
+            if user_data.password != user_data.confirm:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail={
+                        "field": "confirm",
+                        "msg": "Passwords doesnt match",
+                    },
+                )
+            if not verify_password(
+                user=user, password=user_data.oldpass
+            ):  # check arg order!
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail={"field": "oldpass", "msg": "Old password is not correct"},
+                )
+            # password == confirm already guaranteed by model_validator
+        # ---- 2. Apply changes ----
+        if email_changing and user_data.email:
             user.email = user_data.email
-        if user_data.image_file is not None:
-            user.image_file = user_data.image_file
         if user_data.first_name is not None:
             user.first_name = user_data.first_name
         if user_data.last_name is not None:
             user.last_name = user_data.last_name
+        if password_changing and user_data.password:
+            set_password(user, password=user_data.password)
+        # ---- 3. Commit ----
+        try:
+            await session.commit()
+        except IntegrityError:
+            await session.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail={"field": "email", "msg": "Email already registered"},
+            )
 
-        await session.commit()
         await session.refresh(user)
         return user
 
@@ -126,8 +219,11 @@ class UserCRUD:
     async def delete_user(session: AsyncSession, user: User) -> None:
         """Delete user (soft delete by setting inactive)"""
         user.is_active = False
+        old_filename = user.image_file
         await session.delete(user)
         await session.commit()
+        if old_filename:
+            delete_profile_image(old_filename)
 
 
 #  @staticmethod

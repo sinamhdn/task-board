@@ -80,10 +80,10 @@ function BoardCardAddForm({
                 multiline={true}
               />
             </div>
-            <div className="submit-button mt-5 mb-5">
+            <div className="submit-button mt-5 mb-5 flex justify-center">
               <button
                 type="submit"
-                className="flex items-center justify-center gap-1 px-4 mx-auto font-semibold text-center rounded-full
+                className="flex items-center justify-center gap-1 w-full px-4 mx-1 font-semibold text-center rounded-full
                   bg-emerald-500/80 hover:bg-emerald-500
                   dark:bg-emerald-400/70 dark:hover:bg-emerald-400/90
                   backdrop-blur-md
@@ -97,6 +97,26 @@ function BoardCardAddForm({
                 {createNewCardLoadingStatus === LoadingStatusEnum.pending
                   ? "Adding..."
                   : "Add card"}
+              </button>
+              <button
+                className="
+                  flex items-center justify-center gap-1 px-4 w-full mx-1 font-semibold text-center rounded-full
+                  bg-red-500/80 hover:bg-red-500
+                  dark:bg-red-400/70 dark:hover:bg-red-400/90
+                  backdrop-blur-md
+                  border border-white/30 dark:border-white/20
+                  shadow-lg shadow-emerald-500/20
+                  hover:shadow-emerald-500/40
+                  transition-all duration-200
+                  cursor-pointer
+                  disabled:opacity-60 disabled:cursor-not-allowed
+                "
+                onClick={() => handleCancelAddNewCardClick()}
+                disabled={
+                  createNewCardLoadingStatus === LoadingStatusEnum.pending
+                }
+              >
+                Cancel
               </button>
             </div>
           </form>

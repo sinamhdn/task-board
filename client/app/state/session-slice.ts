@@ -89,6 +89,16 @@ const sessionSlice = createSlice({
       })
       .addCase(getCurrentUser.rejected, (state) => {
         state.userStatus = LoadingStatusEnum.rejected;
+      })
+      .addCase(updateUser.fulfilled, (state, action) => {
+        state.userStatus = LoadingStatusEnum.fulfilled;
+        state.currentUser = action.payload;
+      })
+      .addCase(updateUser.pending, (state) => {
+        state.userStatus = LoadingStatusEnum.pending;
+      })
+      .addCase(updateUser.rejected, (state) => {
+        state.userStatus = LoadingStatusEnum.rejected;
       });
   },
 });
@@ -136,6 +146,7 @@ export const signupUser = createAsyncThunk<
     last_name: string;
     email: string;
     password: string;
+    confirm: string;
   },
   {
     rejectValue: BackendValidationErrorInterface[];
@@ -200,6 +211,110 @@ export const getCurrentUser = createAsyncThunk<
     return rejectWithValue([{ field: "server_error", msg: "Unknown error" }]);
   }
 });
+
+export const updateUser = createAsyncThunk<
+  UserRecievedInterface,
+  {
+    userId: number;
+    token: string;
+    first_name: string;
+    last_name: string;
+    email: string;
+    oldpass: string;
+    password: string;
+    confirm: string;
+  },
+  {
+    rejectValue: BackendValidationErrorInterface[];
+  }
+>(
+  "session/updateuser",
+  async (
+    { userId, token, first_name, last_name, email, oldpass, password, confirm },
+    { dispatch, rejectWithValue },
+  ) => {
+    // because in pydantic password fields are optional it requires password or None but we send empty string which is not none and it throws min password lenght requirement so we send password fields only if they are not empty string
+    const payload: Record<string, unknown> = { first_name, last_name, email };
+    if (password) {
+      payload.oldpass = oldpass;
+      payload.password = password;
+      payload.confirm = confirm;
+    }
+
+    try {
+      const response = await axios_base.patch(
+        `/api/v1/users/${userId}`,
+        payload,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        },
+      );
+      return response.data;
+    } catch (err) {
+      if (axios.isAxiosError(err)) {
+        const errorMessage = err.response?.data.detail || [];
+        logger.error(
+          "session-slice : updateUser -> err.response?.data.detail = ",
+          err.response?.data.detail,
+        );
+        dispatch(setError(errorMessage));
+        return rejectWithValue(errorMessage);
+      }
+
+      // return rejectWithValue("Unknown error");
+      dispatch(setError([{ field: "server_error", msg: "Unknown error" }]));
+      return rejectWithValue([{ field: "server_error", msg: "Unknown error" }]);
+    }
+  },
+);
+
+export const updateUserProfile = createAsyncThunk<
+  UserRecievedInterface,
+  {
+    userId: number;
+    token: string;
+    avatarFile?: File;
+  },
+  {
+    rejectValue: BackendValidationErrorInterface[];
+  }
+>(
+  "session/updateuserprofile",
+  async ({ userId, token, avatarFile }, { dispatch, rejectWithValue }) => {
+    const formData = new FormData();
+    if (avatarFile) {
+      formData.append("profile_picture", avatarFile, avatarFile.name);
+    }
+    try {
+      const response = await axios_base.patch(
+        `/api/v1/users/${userId}/profile`,
+        formData,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        },
+      );
+      return response.data;
+    } catch (err) {
+      if (axios.isAxiosError(err)) {
+        const errorMessage = err.response?.data.detail || [];
+        logger.error(
+          "session-slice : updateUser -> err.response?.data.detail = ",
+          err.response?.data.detail,
+        );
+        dispatch(setError(errorMessage));
+        return rejectWithValue(errorMessage);
+      }
+
+      // return rejectWithValue("Unknown error");
+      dispatch(setError([{ field: "server_error", msg: "Unknown error" }]));
+      return rejectWithValue([{ field: "server_error", msg: "Unknown error" }]);
+    }
+  },
+);
 
 export const {
   setCurrentUser,

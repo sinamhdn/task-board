@@ -3,7 +3,11 @@ import { Link } from "react-router";
 import ThemeSelector from "./theme-selector";
 import UserNav from "./user-nav";
 
-function Header() {
+function Header({
+  setShowUserEditModal,
+}: {
+  setShowUserEditModal: (arg: boolean) => void;
+}) {
   return (
     <>
       <header className="header-component hidden xl:grid xl:grid-cols-3 items-center p-5 bg-gray-200 dark:bg-gray-800">
@@ -24,7 +28,7 @@ function Header() {
           <ThemeSelector />
         </div>
         <div className="header-user-nav justify-self-end text-black dark:text-white">
-          <UserNav />
+          <UserNav setShowUserEditModal={setShowUserEditModal} />
         </div>
       </header>
       <header className="header-component-mobile xl:hidden items-center p-5 bg-gray-200 dark:bg-gray-800">
@@ -43,7 +47,7 @@ function Header() {
             </Link>
           </div>
           <div className="header-user-nav justify-self-end text-black dark:text-white">
-            <UserNav />
+            <UserNav setShowUserEditModal={setShowUserEditModal} />
           </div>
         </div>
         <div className="header-theme-selector justify-self-center">

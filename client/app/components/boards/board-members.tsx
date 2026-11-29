@@ -64,73 +64,76 @@ function BoardMembers({
   }, [board.id, token, dispatch]);
 
   return (
-    <div className="board-members-list flex flex-row-reverse mt-10 xl:mt-4 p-1 pr-3 size-fit">
-      {board.user_id === currentUser.id && (
-        <BoardMemberAddButton handleAddNewMemberClick={handleAddNewMemberClick}>
-          <div
-            className={cs(
-              "board-member-add-form-container z-50",
-              // mobile: centered modal
-              "fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(24rem,calc(100vw-2rem))]",
-              // desktop: anchored popover under the add button
-              "md:absolute md:left-auto md:top-16 md:right-0 md:translate-x-0 md:translate-y-0 md:w-96",
-            )}
-          >
-            {showFrom && token && (
-              <BoardMemberAddForm
-                handleCancelAddNewBoardClick={handleCancelAddNewMemberClick}
-                board_id={board.id}
-                token={token}
+    <div className="mt-5 sm:mt-10 xl:mt-5">
+      <div className="absolute w-full left-0 top-55 right-0 max-w-md mx-auto md:top-25 md:left-auto md:right-0 md:w-200 md:mr-2">
+        {showFrom && token && (
+          <BoardMemberAddForm
+            handleCancelAddNewBoardMemberClick={handleCancelAddNewMemberClick}
+            board_id={board.id}
+            token={token}
+          />
+        )}
+      </div>
+      <div className="board-members-list flex flex-row-reverse md:mr-4">
+        {board.user_id === currentUser.id && (
+          <div>
+            <div
+              className={cs(
+                "board-member-add-btn-container translate-y-2 content-center w-full",
+              )}
+            >
+              <BoardMemberAddButton
+                handleAddNewMemberClick={handleAddNewMemberClick}
               />
-            )}
-          </div>
-        </BoardMemberAddButton>
-      )}
-      <ul className="flex flex-row-reverse relative mr-1">
-        {members.map((member) => (
-          <div
-            className={cs(
-              "rounded-full p-1 relative my-2 -mr-7 first:mr-0 shrink-0 hover:z-10",
-              randomGradientGenerator(),
-            )}
-          >
-            <div className="rounded-full bg-white dark:bg-gray-900">
-              <li key={member.id}>
-                {member.id !== currentUser.id &&
-                  currentUser.id === board.user_id &&
-                  token && (
-                    <button
-                      className="absolute top-1 right-1 bg-red-600 rounded-full w-3 h-3 cursor-pointer flex items-center justify-center"
-                      onClick={() =>
-                        handleRemoveMember(member.id, board.id, token)
-                      }
-                    >
-                      <span className="text-white text-[8px] leading-none">
-                        ✕
-                      </span>
-                    </button>
-                  )}
-                <Tooltip describeChild title={member.email}>
-                  {member?.image_file ? (
-                    <img
-                      className="max-w-12 rounded-full"
-                      src={`/api/v1/static/profile_pics/${member.image_file}`}
-                      alt="signed in user profile image."
-                    />
-                  ) : (
-                    <img
-                      className="max-w-12 rounded-full"
-                      src={`/api/v1/static/profile_pics/default.jpg`}
-                      alt="signed in user profile image."
-                    />
-                  )}
-                </Tooltip>
-                {/* <p>member.fullname</p> */}
-              </li>
             </div>
           </div>
-        ))}
-      </ul>
+        )}
+        <ul className="flex flex-row-reverse relative mr-1">
+          {members.map((member) => (
+            <div
+              className={cs(
+                "rounded-full p-1 relative my-2 -mr-7 first:mr-0 shrink-0 hover:z-10",
+                randomGradientGenerator(),
+              )}
+            >
+              <div className="rounded-full bg-white dark:bg-gray-900">
+                <li key={member.id}>
+                  {member.id !== currentUser.id &&
+                    currentUser.id === board.user_id &&
+                    token && (
+                      <button
+                        className="absolute top-1 right-1 bg-red-600 rounded-full w-3 h-3 cursor-pointer flex items-center justify-center"
+                        onClick={() =>
+                          handleRemoveMember(member.id, board.id, token)
+                        }
+                      >
+                        <span className="text-white text-[8px] leading-none">
+                          ✕
+                        </span>
+                      </button>
+                    )}
+                  <Tooltip describeChild title={member.email}>
+                    {member?.image_file ? (
+                      <img
+                        className="max-w-12 rounded-full"
+                        src={`/api/v1/static/profile_pics/${member.image_file}`}
+                        alt="signed in user profile image."
+                      />
+                    ) : (
+                      <img
+                        className="max-w-12 rounded-full"
+                        src={`/api/v1/static/profile_pics/default.jpg`}
+                        alt="signed in user profile image."
+                      />
+                    )}
+                  </Tooltip>
+                  {/* <p>member.fullname</p> */}
+                </li>
+              </div>
+            </div>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }

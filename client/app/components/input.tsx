@@ -13,8 +13,10 @@ type FormValues = {
   first_name: string;
   last_name: string;
   email: string;
+  oldpass: string;
   password: string;
   confirm: string;
+  profile_picture: string;
   board_name: string;
   board_member_email: string;
   list_name: string;
@@ -103,7 +105,7 @@ export const Input = ({
             id={id}
             className={cn(
               twMerge(
-                "p-5 font-medium w-full border border-slate-300 placeholder:opacity-60 min-h-[10rem] max-h-[20rem] resize-y",
+                "p-5 font-medium w-full border dark:border-gray-300 border-gray-800 placeholder:opacity-60 min-h-[10rem] max-h-[20rem] resize-y",
                 classNameTextAreaTW,
               ),
               classNameTextArea,
@@ -115,7 +117,7 @@ export const Input = ({
           <input
             className={cn(
               twMerge(
-                "w-full p-4 font-medium border border-slate-300 placeholder:opacity-60 mb-2 mt-2",
+                "w-full p-4 font-medium border dark:border-gray-300 border-gray-800 placeholder:opacity-60 mb-2 mt-2",
                 classNameInputTW,
               ),
               classNameInput,

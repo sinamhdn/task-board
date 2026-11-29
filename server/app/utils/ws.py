@@ -229,6 +229,17 @@ class ConnectionManager:
         # ---DEBUGGING BLOCK---
         return user
 
+    async def router_broadcast(self, channel_name: str, event: str, data: Dict):
+        if channel_name in self.channels:
+            for websocket in self.channels[channel_name]:
+                await manager.send_personal_message(
+                    websocket=websocket,
+                    message={
+                        "event": event,
+                        "data": data,
+                    },
+                )
+
 
 class ClientConnectionManager:
     def __init__(self, websocket: WebSocket, manager: ConnectionManager):

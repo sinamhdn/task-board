@@ -1,6 +1,7 @@
 import ClickAwayListener from "react-click-away-listener";
 import { FormProvider, useForm } from "react-hook-form";
 import { Input } from "~/components/input";
+import { LoadingStatusEnum } from "~/state";
 import { updateBoard } from "~/state/board-slice";
 import { clearError } from "~/state/error-slice";
 import { useAppDispatch, useAppSelector } from "~/state/hooks";
@@ -29,6 +30,9 @@ function BoardEditForm({
 }) {
   const errors = useAppSelector((state: RootState) => state.errorSlice.errors);
   const dispatch = useAppDispatch();
+  const updateBoardLoadingStatus = useAppSelector(
+    (state) => state.boardSlice.updateBoardLoadingStatus,
+  );
 
   const handleSubmitCallback = async (data: FormValues) => {
     if (!token) return;
@@ -76,17 +80,33 @@ function BoardEditForm({
       >
         <FormProvider {...methods}>
           <form
-            className="board-edit-form text-center"
+            className="board-edit-form text-center flex bg-gray-300 dark:bg-gray-700"
             onSubmit={onSubmit}
             noValidate
           >
-            <div className="grid gap-5 text-center">
+            <div className="grid gap-5 text-center flex-4">
               <Input
                 {...board_name_validation}
                 errors={errors}
                 classNameLableTW="hidden"
+                classNameInput="border-none focus:outline-none"
               />
             </div>
+            <button
+              type="submit"
+              className="flex-1 cursor-pointer"
+              onClick={async () => {
+                const ok = await methods.trigger(); // validate first
+                if (ok) {
+                  await onSubmit();
+                }
+                setEditFormActive(false);
+              }}
+            >
+              {updateBoardLoadingStatus === LoadingStatusEnum.pending
+                ? "Updating..."
+                : "Update"}
+            </button>
           </form>
         </FormProvider>
       </div>

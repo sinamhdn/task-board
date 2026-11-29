@@ -1,3 +1,4 @@
+import type { UserRecievedInterface } from "~/state";
 import log from "~/utils/logger";
 import { axios_base } from "./api";
 import { createCookie, eraseCookie, readCookie } from "./cookie";
@@ -5,20 +6,7 @@ import { createCookie, eraseCookie, readCookie } from "./cookie";
 const logger = log.getLogger("utils logger");
 logger.setLevel(import.meta.env.DEV ? "debug" : "warn");
 
-interface User {
-  id: number;
-  uid: string;
-  full_name: string;
-  image_file?: string;
-  image_path?: string;
-  email?: string;
-  is_active?: boolean;
-  is_verified?: boolean;
-  created_at: string;
-  updated_at: string;
-}
-
-let currentUser: User | null = null;
+let currentUser: UserRecievedInterface | null = null;
 let fetchPromise = null;
 
 export async function getCurrentUser(token: string) {
@@ -52,7 +40,9 @@ export async function getCurrentUser(token: string) {
   return fetchPromise;
 }
 
-export async function fetchCurrentUser(token: string): Promise<User> {
+export async function fetchCurrentUser(
+  token: string,
+): Promise<UserRecievedInterface> {
   const response = await axios_base.get(`/api/v1/users/me`, {
     headers: {
       Authorization: `Bearer ${token}`,

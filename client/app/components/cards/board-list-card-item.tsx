@@ -42,7 +42,9 @@ function BoardCardItem({
               cardId={cardId}
               token={token}
             />
-            <h2 className="text-4xl wrap-anywhere text-left">{cardName}</h2>
+            <h2 className="text-4xl wrap-anywhere text-left cursor-pointer">
+              {cardName}
+            </h2>
           </button>
         )}
       </div>

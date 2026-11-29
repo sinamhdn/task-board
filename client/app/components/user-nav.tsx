@@ -8,7 +8,11 @@ import { getTokenCookie } from "~/utils";
 import BoardAddButton from "./boards/board-add-button";
 import LogoutButton from "./logout-button";
 
-function UserNav() {
+function UserNav({
+  setShowUserEditModal,
+}: {
+  setShowUserEditModal: (arg: boolean) => void;
+}) {
   const currentUser = useAppSelector(
     (state: RootState) => state.sessionSlice.currentUser,
   );
@@ -50,9 +54,14 @@ function UserNav() {
               </li>
             )}
             <li className="p-2 m-2 rounded-sm content-center bg-gray-300 dark:bg-gray-700">
-              <Link to="/users/edit" className="flex">
-                <span className="ml-2 content-center w-24">
-                  <p className="truncate group-hover:animate-scroll-left">
+              {/* <Link to="/users/edit" className="flex"> */}
+              <button
+                onClick={() => setShowUserEditModal(true)}
+                className="flex group cursor-pointer"
+              >
+                <span className="ml-2 content-center w-24 overflow-hidden">
+                  {/* remove truncate class and add whitespace-nowrap you can have both */}
+                  <p className="whitespace-nowrap group-hover:animate-scroll-left w-max">
                     {currentUser.full_name}
                   </p>
                 </span>
@@ -69,7 +78,8 @@ function UserNav() {
                     alt="signed in user profile image."
                   />
                 )}
-              </Link>
+              </button>
+              {/* </Link> */}
             </li>
           </ul>
         )}
@@ -109,9 +119,13 @@ function UserNav() {
               className="w-full mt-14 bg-gray-200 dark:bg-gray-800 text-black dark:text-white shadow-lg z-10 py-10"
             >
               <MenuItem>
-                <Link
+                {/* <Link
                   to="/users/edit"
                   className="flex justify-center px-4 py-2"
+                > */}
+                <button
+                  onClick={() => setShowUserEditModal(true)}
+                  className="flex justify-center px-4 py-2 group cursor-pointer w-48 m-auto"
                 >
                   {currentUser?.image_file ? (
                     <img
@@ -126,12 +140,14 @@ function UserNav() {
                       alt="signed in user profile image."
                     />
                   )}
-                  <span className="ml-2 content-center w-24">
-                    <p className="truncate group-hover:animate-scroll-left">
+                  <span className="ml-2 content-center overflow-hidden group-hover:animate-scroll-left">
+                    {/* remove truncate class and add whitespace-nowrap you can have both */}
+                    <p className="group-hover:animate-scroll-left w-max">
                       {currentUser.full_name}
                     </p>
                   </span>
-                </Link>
+                </button>
+                {/* </Link> */}
               </MenuItem>
               {/* {isHome && (
                 <MenuItem>

@@ -13,6 +13,8 @@ export interface UserRecievedInterface {
   id: number;
   uid: string;
   full_name: string;
+  first_name?: string;
+  last_name?: string;
   image_file?: string;
   image_path?: string;
   email?: string;
@@ -48,6 +50,7 @@ export interface AuthFormErrorInterface {
   first_name: string;
   last_name: string;
   email: string;
+  oldpass: string;
   password: string;
   confirm: string;
 }

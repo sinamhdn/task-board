@@ -192,7 +192,7 @@ function BoardSingle() {
             ) : (
               <button
                 onClick={handleBoardTitleClick}
-                className="w-full px-2 md:w-1/2 md:px-0"
+                className="w-full px-2 md:w-1/2 md:px-0 cursor-pointer"
               >
                 <h3 className="mt-4 mb-4 text-4xl dark:border-b-gray-300 border-b-gray-700 border-b-2 bg-gray-300 dark:bg-gray-700 pt-1 pb-1 wrap-anywhere w-full m-auto">
                   {board.name}

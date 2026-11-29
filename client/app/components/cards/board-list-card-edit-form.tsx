@@ -1,6 +1,7 @@
 import ClickAwayListener from "react-click-away-listener";
 import { FormProvider, useForm } from "react-hook-form";
 import { Input } from "~/components/input";
+import { LoadingStatusEnum } from "~/state";
 import { updateCard } from "~/state/card-slice";
 import { clearError } from "~/state/error-slice";
 import { useAppDispatch, useAppSelector } from "~/state/hooks";
@@ -35,6 +36,9 @@ function BoardCardEditForm({
 }) {
   const errors = useAppSelector((state: RootState) => state.errorSlice.errors);
   const dispatch = useAppDispatch();
+  const updateCardLoadingStatus = useAppSelector(
+    (state) => state.cardSlice.updateCardLoadingStatus,
+  );
 
   const handleSubmitCallback = async (data: FormValues) => {
     if (!token) return;
@@ -85,9 +89,25 @@ function BoardCardEditForm({
                 {...card_name_validation}
                 errors={errors}
                 classNameLableTW="hidden"
+                classNameTextArea="border-none focus:outline-none"
                 multiline
               />
             </div>
+            <button
+              type="submit"
+              className="flex-1 cursor-pointer"
+              onClick={async () => {
+                const ok = await methods.trigger(); // validate first
+                if (ok) {
+                  await onSubmit();
+                }
+                setEditFormActive(false);
+              }}
+            >
+              {updateCardLoadingStatus === LoadingStatusEnum.pending
+                ? "Updating..."
+                : "Update"}
+            </button>
           </form>
         </FormProvider>
       </div>

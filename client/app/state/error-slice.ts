@@ -9,6 +9,7 @@ const initialState: { errors: ErrorStateInterface } = {
       first_name: "",
       last_name: "",
       email: "",
+      oldpass: "",
       password: "",
       confirm: "",
     },

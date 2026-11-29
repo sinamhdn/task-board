@@ -2,6 +2,7 @@ import ClickAwayListener from "react-click-away-listener";
 import { FormProvider, useForm } from "react-hook-form";
 import { Input } from "~/components/input";
 import LoadingSpinner from "~/components/loading-spinner";
+import { LoadingStatusEnum } from "~/state";
 import { clearError } from "~/state/error-slice";
 import { useAppDispatch, useAppSelector } from "~/state/hooks";
 import { updateList } from "~/state/list-slice";
@@ -33,6 +34,9 @@ function BoardListEditForm({
 }) {
   const errors = useAppSelector((state: RootState) => state.errorSlice.errors);
   const dispatch = useAppDispatch();
+  const updateListLoadingStatus = useAppSelector(
+    (state) => state.listSlice.updateListLoadingStatus,
+  );
 
   if (!token) return <LoadingSpinner />;
 
@@ -74,17 +78,33 @@ function BoardListEditForm({
       <div className="list-edit-form-component">
         <FormProvider {...methods}>
           <form
-            className="list-edit-form text-center"
+            className="list-edit-form text-center flex"
             onSubmit={onSubmit}
             noValidate
           >
-            <div className="grid gap-5">
+            <div className="grid gap-5 flex-4">
               <Input
                 {...list_name_validation}
                 errors={errors}
                 classNameLableTW="hidden"
+                classNameInput="border-none focus:outline-none"
               />
             </div>
+            <button
+              type="submit"
+              className="flex-1 cursor-pointer"
+              onClick={async () => {
+                const ok = await methods.trigger(); // validate first
+                if (ok) {
+                  await onSubmit();
+                }
+                setEditFormActive(false);
+              }}
+            >
+              {updateListLoadingStatus === LoadingStatusEnum.pending
+                ? "Updating..."
+                : "Update"}
+            </button>
           </form>
         </FormProvider>
       </div>

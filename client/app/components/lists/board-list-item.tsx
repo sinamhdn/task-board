@@ -68,7 +68,7 @@ const BoardListItem = ({
         />
       ) : (
         <button onClick={handleListTitleClick}>
-          <h2 className="text-4xl py-5 w-full wrap-anywhere text-left">
+          <h2 className="text-4xl py-5 w-full wrap-anywhere text-left cursor-pointer">
             {listName}
           </h2>
         </button>

@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 import { Outlet, redirect, useLoaderData } from "react-router";
 import { useWebsocketContext } from "~/providers/websocket-provider";
-import { useAppDispatch, useAppSelector } from "~/state/hooks";
-import { getCurrentUser, setCurrentUser } from "~/state/session-slice";
+import { useAppDispatch } from "~/state/hooks";
+import { setCurrentUser } from "~/state/session-slice";
 import { getTokenCookie } from "~/utils";
 import { fetchCurrentUser, removeTokenCookie } from "~/utils/auth";
 import type { Route } from "./+types/protected";
