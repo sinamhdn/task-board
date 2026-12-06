@@ -1,16 +1,15 @@
 from typing import Annotated, TypedDict
 
+from app.models.boards import Board
+from app.models.cards import Card
+from app.models.lists import List
+from app.schemas.card import CardCreateRequest, CardUpdateRequest
+from app.schemas.list import ListCreateRequest, ListUpdateRequest
+from app.utils.auth import AnnotatedCurrentUser
+from app.utils.db import AnnotatedAsyncDBSession
 from fastapi import Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
-
-from ..models.boards import Board
-from ..models.cards import Card
-from ..models.lists import List
-from ..schemas.card import CardCreateRequest, CardUpdateRequest
-from ..schemas.list import ListCreateRequest, ListUpdateRequest
-from .auth import AnnotatedCurrentUser
-from .db import AnnotatedAsyncDBSession
 
 
 def _authorize_board_access(board: Board, current_user: AnnotatedCurrentUser):

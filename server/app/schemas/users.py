@@ -34,11 +34,11 @@ class UserCreateRequest(UserBase):
         if v is None:
             return v
         if not any(char.isdigit() for char in v):
-            raise ValueError("Password must contain at least one digit")
+            raise ValueError("Password must contain at least one digit.")
         if not any(char.isupper() for char in v):
-            raise ValueError("Password must contain at least one uppercase letter")
+            raise ValueError("Password must contain at least one uppercase letter.")
         if not any(char.islower() for char in v):
-            raise ValueError("Password must contain at least one lowercase letter")
+            raise ValueError("Password must contain at least one lowercase letter.")
         return v
 
     @model_validator(mode="after")
@@ -50,7 +50,7 @@ class UserCreateRequest(UserBase):
                     InitErrorDetails(
                         type=PydanticCustomError(
                             "passwords_do_not_match",
-                            "Passwords do not match",
+                            "Passwords do not match.",
                         ),
                         loc=("confirm",),  # <-- This points to the field
                         input=self.confirm,  # Optional: the value that caused the error
@@ -112,11 +112,11 @@ class UserUpdateRequest(BaseModel):
         if v is None:
             return v
         if not any(char.isdigit() for char in v):
-            raise ValueError("Password must contain at least one digit")
+            raise ValueError("Password must contain at least one digit.")
         if not any(char.isupper() for char in v):
-            raise ValueError("Password must contain at least one uppercase letter")
+            raise ValueError("Password must contain at least one uppercase letter.")
         if not any(char.islower() for char in v):
-            raise ValueError("Password must contain at least one lowercase letter")
+            raise ValueError("Password must contain at least one lowercase letter.")
         return v
 
     @model_validator(mode="after")
@@ -125,13 +125,18 @@ class UserUpdateRequest(BaseModel):
         if not changing:
             return self
         if self.oldpass is None:
+            # simpler way is to use PydanticCustomError
+            # raise PydanticCustomError(
+            #     "oldpass_required",
+            #     "Current password is required to set a new password",
+            # )
             raise ValidationError.from_exception_data(
                 "UserUpdateRequest",
                 [
                     InitErrorDetails(
                         type=PydanticCustomError(
                             "oldpass_required",
-                            "Current password is required to set a new password",
+                            "Current password is required to set a new password.",
                         ),
                         loc=("oldpass",),
                         input=None,
@@ -139,13 +144,18 @@ class UserUpdateRequest(BaseModel):
                 ],
             )
         if self.password != self.confirm:
+            # simpler way is to use PydanticCustomError
+            # raise PydanticCustomError(
+            #     "passwords_do_not_match",
+            #     "Passwords do not match",
+            # )
             raise ValidationError.from_exception_data(
                 "UserUpdateRequest",
                 [
                     InitErrorDetails(
                         type=PydanticCustomError(
                             "passwords_do_not_match",
-                            "Passwords do not match",
+                            "Passwords do not match.",
                         ),
                         loc=("confirm",),
                         input=self.confirm,

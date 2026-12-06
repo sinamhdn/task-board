@@ -2,15 +2,13 @@ from datetime import timedelta
 from typing import Annotated
 
 from app.crud.users import UserCRUD
-from app.schemas.users import TokenResponse, UserCreateRequest
+from app.schemas.users import TokenResponse, UserCreateRequest, UserPrivateResponse
+from app.settings import settings
+from app.utils.auth import create_access_token
+from app.utils.db import AnnotatedAsyncDBSession, get_async_db_session
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from ..schemas.users import UserPrivateResponse
-from ..settings import settings
-from ..utils.auth import create_access_token
-from ..utils.db import AnnotatedAsyncDBSession, get_async_db_session
 
 router = APIRouter(prefix="", tags=["users"])
 

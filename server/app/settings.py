@@ -14,12 +14,12 @@ env_file_path = ENV_DIR / ".env"
 loaded_vars = dotenv_values(env_file_path)
 
 # --- DEBUGGING BLOCK ---
-print(f"1. Looking for .env at: {env_file_path}")
-print(f"2. File exists? {env_file_path.exists()}")
+# print(f"1. Looking for .env at: {env_file_path}")
+# print(f"2. File exists? {env_file_path.exists()}")
 
 # Read the .env file manually to see what keys are inside
-print(f"3. Keys found in .env: {list(loaded_vars.keys())}")
-print(f"4. Full content: {loaded_vars}")
+# print(f"3. Keys found in .env: {list(loaded_vars.keys())}")
+# print(f"4. Full content: {loaded_vars}")
 # --- END DEBUGGING ---
 
 
@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     )
     host: str
     port: str
+    base_url: str
     is_local_static_dir: bool
     front_end_origins: list[str]
     jwt_secret_key: SecretStr
@@ -38,6 +39,10 @@ class Settings(BaseSettings):
     database_url_async: str
     database_user: str
     database_pass: str
+    database_test_url: str
+    database_test_url_async: str
+    database_test_user: str
+    database_test_pass: str
     s3_endpoint_url: str
     s3_access_key_id: str
     s3_secret_access_key: str
@@ -47,7 +52,7 @@ class Settings(BaseSettings):
 
 
 settings = Settings()  # type: ignore[call-arg]
-print("✅ Settings loaded:", settings.host, settings.port, settings.is_local_static_dir)
+# print("✅ Settings loaded:", settings.host, settings.port, settings.is_local_static_dir)
 
 
 def setup_logging():

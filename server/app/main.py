@@ -33,7 +33,7 @@ from .routers.users import router as users_router
 from .routers.ws import router as websocket_router
 from .settings import settings
 from .utils.auth import periodic_token_cleanup
-from .utils.db import create_tables_async, dispose_engine
+from .utils.db import create_tables_async, dispose_async_engine
 
 # import app.models
 
@@ -47,10 +47,16 @@ async def lifespan(_app: FastAPI):
     # Startup
     await create_tables_async()
     cleanup_task = asyncio.create_task(periodic_token_cleanup(interval_minutes=30))
-    yield
-    # Shutdown
-    await dispose_engine()
-    cleanup_task.cancel()
+    try:
+        yield
+    finally:
+        # Shutdown
+        cleanup_task.cancel()
+        try:
+            await cleanup_task
+        except asyncio.CancelledError:
+            pass
+    await dispose_async_engine()
 
 
 app = FastAPI(

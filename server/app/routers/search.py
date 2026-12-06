@@ -2,23 +2,22 @@
 import logging
 from typing import Annotated, Union
 
+# from ..crud.users import UserCRUD
+# from ..models.boards import Board
+# from ..models.users import User
+from app.schemas.boards import BoardResponse
+from app.schemas.users import (
+    UserPublicResponse,
+)
+
+# from ..utils.auth import CurrentUser, add_token_to_blacklist, oath2_scheme
+from app.utils.db import AnnotatedAsyncDBSession, get_async_db_session
+from app.utils.search import SearchService
 from fastapi import APIRouter, Depends, HTTPException, status
 
 # from fastapi.responses import Response
 # from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
-
-# from ..crud.users import UserCRUD
-# from ..models.boards import Board
-# from ..models.users import User
-from ..schemas.boards import BoardResponse
-from ..schemas.users import (
-    UserPublicResponse,
-)
-
-# from ..utils.auth import CurrentUser, add_token_to_blacklist, oath2_scheme
-from ..utils.db import AnnotatedAsyncDBSession, get_async_db_session
-from ..utils.search import SearchService
 
 # , List
 

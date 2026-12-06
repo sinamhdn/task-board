@@ -4,10 +4,9 @@ import uuid
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Optional
 
+from app.utils.db import Base
 from sqlalchemy import CheckConstraint, ForeignKey, Integer, String, Uuid, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
-
-from ..utils.db import Base
 
 if TYPE_CHECKING:
     from .boards import Board

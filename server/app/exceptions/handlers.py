@@ -23,7 +23,7 @@ class ErrorMessage(TypedDict):
 
 form_fields = [
     "email",
-    "oldpass"
+    "oldpass",
     "password",
     "confirm",
     "first_name",
@@ -78,7 +78,7 @@ def general_http_exception_handler(request: Request, exception: Exception) -> Re
 # @app.exception_handler(RequestValidationError)
 def validation_exception_handler(request: Request, exception: Exception) -> Response:
     exc = cast(RequestValidationError, exception)
-    logger.error("what does validation_exception_handler recieve: ", exc)
+    logger.error(f"what does validation_exception_handler recieve: {exc}")
 
     errors: list[ErrorMessage] = []
     for error in exc.errors():

@@ -2,6 +2,9 @@ import json
 import logging
 from typing import Annotated
 
+from app.schemas.ws import adapter
+from app.utils.db import AnnotatedAsyncDBSession, AsyncSession, get_async_db_session
+from app.utils.ws import manager
 from fastapi import (  # WebSocketException,; status,
     APIRouter,
     Depends,
@@ -9,10 +12,6 @@ from fastapi import (  # WebSocketException,; status,
     WebSocketDisconnect,
 )
 from pydantic import ValidationError
-
-from ..schemas.ws import adapter
-from ..utils.db import AnnotatedAsyncDBSession, AsyncSession, get_async_db_session
-from ..utils.ws import manager
 
 router = APIRouter(prefix="", tags=["ws"])
 logger = logging.getLogger(f"websocket router logger: filename -> {__name__}")

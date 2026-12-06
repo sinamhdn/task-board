@@ -1,23 +1,22 @@
 import logging
 
-from fastapi import APIRouter, HTTPException, status
-from sqlalchemy import select
-from sqlalchemy.orm import selectinload
-
-from ..models.cards import Card
-from ..models.lists import List
-from ..schemas.card import CardResponse
-from ..schemas.list import ListResponse
-from ..utils.db import (
+from app.models.cards import Card
+from app.models.lists import List
+from app.schemas.card import CardResponse
+from app.schemas.list import ListResponse
+from app.utils.db import (
     AnnotatedAsyncDBSession,
     get_order_column,
 )
-from ..utils.deps import (
+from app.utils.deps import (
     AnnotatedAuthorizedListForCardBodyCreate,
     AnnotatedAuthorizedListForCardBodyUpdate,
     AnnotatedAuthorizedListForCardQuery,
 )
-from ..utils.ws import manager
+from app.utils.ws import manager
+from fastapi import APIRouter, HTTPException, status
+from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 
 logger = logging.getLogger(f"card router logger: filename -> {__name__}")
 
@@ -96,17 +95,11 @@ async def create_new_card(
     db.add(new_card)
     await db.commit()
     await db.refresh(new_card, attribute_names=["owner_board", "owner_list"])
-    channel_name = f"boards:{data["card_data"].board_id}"
-    card_data_validate = CardResponse.model_validate(new_card).model_dump(mode="json")
-    if channel_name in manager.channels:
-        for websocket in manager.channels[channel_name]:
-            await manager.send_personal_message(
-                websocket=websocket,
-                message={
-                    "event": "card_added",
-                    "card_data": card_data_validate,
-                },
-            )
+    card_data = CardResponse.model_validate(new_card).model_dump(mode="json")
+    board_channel = f"boards:{data["card_data"].board_id}"
+    await manager.emit_to_channel(
+        channel=board_channel, event="card_added", card_data=card_data
+    )
     return new_card
 
 
@@ -137,17 +130,11 @@ async def update_card(
         setattr(card, field, value)
     await db.commit()
     await db.refresh(card, attribute_names=["owner_board", "owner_list"])
-    channel_name = f"boards:{data["card_data"].board_id}"
-    card_data_validate = CardResponse.model_validate(card).model_dump(mode="json")
-    if channel_name in manager.channels:
-        for websocket in manager.channels[channel_name]:
-            await manager.send_personal_message(
-                websocket=websocket,
-                message={
-                    "event": "card_updated",
-                    "card_data": card_data_validate,
-                },
-            )
+    card_data = CardResponse.model_validate(card).model_dump(mode="json")
+    board_channel = f"boards:{data["card_data"].board_id}"
+    await manager.emit_to_channel(
+        channel=board_channel, event="card_updated", card_data=card_data
+    )
     return card
 
 
@@ -171,17 +158,15 @@ async def delete_board(
                 "msg": "Card not found.",
             },
         )
+    card_id = card.id
+    list_id = card.list_id
+    # card_data = CardResponse.model_validate(card).model_dump(mode="json")
     await db.delete(card)
-    channel_name = f"boards:{blist.board_id}"
-    card_data_validate = CardResponse.model_validate(card).model_dump(mode="json")
-    if channel_name in manager.channels:
-        for websocket in manager.channels[channel_name]:
-            await manager.send_personal_message(
-                websocket=websocket,
-                message={
-                    "event": "card_removed",
-                    "card_id": card.id,
-                    "list_id": card.list_id,
-                },
-            )
     await db.commit()
+    board_channel = f"boards:{blist.board_id}"
+    await manager.emit_to_channel(
+        channel=board_channel,
+        event="card_removed",
+        card_id=card_id,
+        list_id=list_id,
+    )

@@ -3,9 +3,8 @@ from datetime import datetime
 from email.policy import default
 from typing import Optional
 
+from app.schemas.users import UserPublicResponse
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
-
-from .users import UserPublicResponse
 
 
 class BoardResponse(BaseModel):

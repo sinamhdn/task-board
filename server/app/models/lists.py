@@ -4,10 +4,9 @@ import uuid
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Optional
 
+from app.utils.db import Base
 from sqlalchemy import CheckConstraint, ForeignKey, Integer, String, Uuid, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
-
-from ..utils.db import Base
 
 # to avoid circular dependency problem we do this
 # instead we need to impoert each one inside __init__.py to solve name import problem in relationshipts

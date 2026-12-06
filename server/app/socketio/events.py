@@ -1,6 +1,6 @@
 import logging
 
-from .server import sio
+from app.socketio.server import sio
 
 logger = logging.getLogger(f"handlers logger: filename -> {__name__}")
 

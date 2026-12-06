@@ -5,10 +5,9 @@ from pathlib import Path
 from pickletools import optimize
 
 import boto3
+from app.settings import settings
 from fastapi import UploadFile
 from PIL import Image, ImageOps
-
-from ..settings import settings
 
 
 def upload_profile_images_to_s3(file: UploadFile) -> str | None:

@@ -2,28 +2,27 @@ import logging
 from dataclasses import field
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import or_, select
-from sqlalchemy.orm import selectinload
-
 # from ..models import boards, members
-from ..models.boards import Board
-from ..models.users import User
-from ..schemas.boards import (
+from app.models.boards import Board
+from app.models.users import User
+from app.schemas.boards import (
     BoardCreateRequest,
     BoardMemberAddRequest,
     BoardResponse,
     BoardResponseWithMembers,
 )
-from ..schemas.users import UserPublicResponse
-from ..utils.auth import AnnotatedCurrentUser
-from ..utils.db import (
+from app.schemas.users import UserPublicResponse
+from app.utils.auth import AnnotatedCurrentUser
+from app.utils.db import (
     AnnotatedAsyncDBSession,
     AsyncSession,
     get_async_db_session,
     get_order_column,
 )
-from ..utils.ws import manager
+from app.utils.ws import manager
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import or_, select
+from sqlalchemy.orm import selectinload
 
 logger = logging.getLogger(f"board router logger: filename -> {__name__}")
 
@@ -153,19 +152,10 @@ async def update_owned_board(
     await db.commit()
     await db.refresh(board, attribute_names=["owner"])
     board_data = BoardResponse.model_validate(board).model_dump(mode="json")
-    channel_name = f"boards:{board.id}"
-    await manager.router_broadcast(
-        channel_name=channel_name, event="board_updated", data=board_data
+    board_channel = f"boards:{board.id}"
+    await manager.emit_to_channel(
+        channel=board_channel, event="board_updated", board_data=board_data
     )
-    if channel_name in manager.channels:
-        for websocket in manager.channels[channel_name]:
-            await manager.send_personal_message(
-                websocket=websocket,
-                message={
-                    "event": "board_updated",
-                    "board_data": board_data,
-                },
-            )
     return board
 
 
@@ -194,35 +184,21 @@ async def delete_board(
             },
         )
     # Capture member IDs before deletion
-    member_ids = [m.id for m in board.members]
     board_data = BoardResponseWithMembers.model_validate(board).model_dump(mode="json")
-
     await db.delete(board)
     await db.commit()
-
     # Notify board channel (all members viewing the board)
     board_channel = f"boards:{board_id}"
-    if board_channel in manager.channels:
-        for websocket in manager.channels[board_channel]:
-            await manager.send_personal_message(
-                websocket=websocket,
-                message={"event": "board_removed", "board_data": board_data},
-            )
-
+    await manager.emit_to_channel(
+        channel=board_channel, event="board_removed", board_data=board_data
+    )
+    manager.drop_channel(channel=board_channel)
     # Notify each member's personal channel + cleanup
+    member_ids = [m.id for m in board.members]
     for member_id in member_ids:
-        user_channel = f"users:{member_id}"
-        if member_id in manager.active_connections and user_channel in manager.channels:
-            for websocket in manager.channels[user_channel]:
-                await manager.send_personal_message(
-                    websocket=websocket,
-                    message={"event": "board_removed", "board_data": board_data},
-                )
-            # Cleanup: remove connections from this user's channel
-            for conn in manager.active_connections.get(member_id, set()):
-                manager.channels[user_channel].discard(conn)
-            if not manager.channels[user_channel]:
-                manager.channels.pop(user_channel)
+        await manager.emit_to_user(
+            user_id=member_id, event="board_removed", board_data=board_data
+        )
 
 
 @router.get(
@@ -381,55 +357,25 @@ async def add_new_board_member(
     board.members.append(user)
     await db.commit()
     await db.refresh(board, attribute_names=["owner"])
-    # add new added member to board channel if they are online
-    # user_data = {
-    #     field: getattr(user, field) for field in UserPublicResponse.model_fields.keys()
-    # }
-    # board_data = {
-    #     field: getattr(board, field) for field in BoardResponse.model_fields.keys()
-    # }
-    # fix serlization problem
-    # user_data = UserPublicResponse.model_validate(user).model_dump(mode="json")
     board_data = BoardResponse.model_validate(board).model_dump(mode="json")
     user_data = UserPublicResponse.model_validate(user).model_dump(mode="json")
-    # 1. Broadcast to board channel - all existing members see new member
+    # Broadcast to board channel - all existing members see new member
     board_channel = f"boards:{board_id}"
-    if board_channel in manager.channels:
-        for websocket in manager.channels[board_channel]:
-            await manager.send_personal_message(
-                websocket=websocket,
-                message={
-                    "event": "member_added",
-                    "board_data": board_data,
-                    "member_data": user_data,
-                },
-            )
-    # 2. Add new member to board channel if they're online
-    if user.id in manager.active_connections:
-        for connection in manager.active_connections[user.id]:
-            if board_channel not in manager.channels:
-                manager.channels[board_channel] = set()
-            manager.channels[board_channel].add(connection)
-
-    # 3. Notify new member via their personal channel
-    user_channel = f"users:{user.id}"
-    if user.id in manager.active_connections:
-        if user_channel not in manager.channels:
-            manager.channels[user_channel] = set()
-        for connection in manager.active_connections[user.id]:
-            manager.channels[user_channel].add(connection)
-
-        for websocket in manager.channels[user_channel]:
-            await manager.send_personal_message(
-                websocket=websocket,
-                message={
-                    "event": "member_added",
-                    "board_data": board_data,
-                    "member_data": user_data,
-                },
-            )
-    else:
-        logger.info("member is not online")
+    await manager.emit_to_channel(
+        channel=board_channel,
+        event="member_added",
+        board_data=board_data,
+        member_data=user_data,
+    )
+    # Add new member to board channel if they're online
+    manager.subscribe_user_to_channel(user_id=user.id, channel=board_channel)
+    # Notify new member via their personal channel
+    await manager.emit_to_user(
+        user_id=user.id,
+        event="member_added",
+        board_data=board_data,
+        member_data=user_data,
+    )
     return user
 
 
@@ -480,52 +426,27 @@ async def delete_board_member(
                 "msg": "Board member does not exist.",
             },
         )
+    user_id = user.id
     board.members.remove(user)
     await db.commit()
-    # user_data = UserPublicResponse.model_validate(user).model_dump(mode="json")
-    board_data = BoardResponse.model_validate(board).model_dump(mode="json")
-    board_channel = f"boards:{board_id}"
-
-    # 1. Broadcast to board channel - all members see member removed
-    if board_channel in manager.channels:
-        for websocket in manager.channels[board_channel]:
-            await manager.send_personal_message(
-                websocket=websocket,
-                message={
-                    "event": "member_removed",
-                    "board_id": board_id,
-                    "member_id": user.id,
-                },
-            )
-
-    # 2. Notify removed member via their personal channel
-    user_channel = f"users:{user.id}"
-    if user.id in manager.active_connections:
-        if user_channel not in manager.channels:
-            manager.channels[user_channel] = set()
-        for connection in manager.active_connections[user.id]:
-            manager.channels[user_channel].add(connection)
-
-        for websocket in manager.channels[user_channel]:
-            await manager.send_personal_message(
-                websocket=websocket,
-                message={
-                    "event": "member_removed",
-                    "board_id": board_id,
-                    "member_id": user.id,
-                },
-            )
-
-        # Cleanup: remove connections from board channel and user channel
-        for connection in manager.active_connections[user.id]:
-            if board_channel in manager.channels:
-                manager.channels[board_channel].discard(connection)
-                if not manager.channels[board_channel]:
-                    manager.channels.pop(board_channel)
-            if user_channel in manager.channels:
-                manager.channels[user_channel].discard(connection)
-                if not manager.channels[user_channel]:
-                    manager.channels.pop(user_channel)
-
     await db.refresh(board, attribute_names=["owner"])
+    # user_data = UserPublicResponse.model_validate(user).model_dump(mode="json")
+    # board_data = BoardResponse.model_validate(board).model_dump(mode="json")
+    board_channel = f"boards:{board_id}"
+    # Broadcast to board channel - all members see member removed
+    await manager.emit_to_channel(
+        channel=board_channel,
+        event="member_removed",
+        board_id=board_id,
+        member_id=user_id,
+    )
+    # Notify removed member via their personal channel
+    await manager.emit_to_user(
+        user_id=user.id,
+        event="member_removed",
+        board_id=board_id,
+        member_id=user_id,
+    )
+    # Cleanup: remove connections from board channel and user channel
+    manager.unsubscribe_user_from_channel(user_id, f"boards:{board_id}")
     return user

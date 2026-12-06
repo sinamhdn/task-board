@@ -1,15 +1,15 @@
 import logging
 
+from app.models.lists import List
+from app.schemas.list import ListResponse
+from app.utils.db import (
+    AnnotatedAsyncDBSession,
+    get_order_column,
+)
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import and_, select
 from sqlalchemy.orm import selectinload
 
-from ..models.lists import List
-from ..schemas.list import ListResponse
-from ..utils.db import (
-    AnnotatedAsyncDBSession,
-    get_order_column,
-)
 from ..utils.deps import (
     AnnotatedAuthorizedBoardForListBodyCreate,
     AnnotatedAuthorizedBoardForListBodyUpdate,
@@ -90,17 +90,11 @@ async def create_new_list(
     db.add(new_list)
     await db.commit()
     await db.refresh(new_list, attribute_names=["owner_board", "owned_cards"])
-    channel_name = f"boards:{data['list_data'].board_id}"
-    list_data_validate = ListResponse.model_validate(new_list).model_dump(mode="json")
-    if channel_name in manager.channels:
-        for websocket in manager.channels[channel_name]:
-            await manager.send_personal_message(
-                websocket=websocket,
-                message={
-                    "event": "list_added",
-                    "list_data": list_data_validate,
-                },
-            )
+    list_data = ListResponse.model_validate(new_list).model_dump(mode="json")
+    board_channel = f"boards:{data['list_data'].board_id}"
+    await manager.emit_to_channel(
+        channel=board_channel, event="list_added", list_data=list_data
+    )
     return new_list
 
 
@@ -130,19 +124,11 @@ async def update_list(
         setattr(list_in_board, field, value)
     await db.commit()
     await db.refresh(list_in_board, attribute_names=["owner_board"])
-    channel_name = f"boards:{data['list_data'].board_id}"
-    list_data_validate = ListResponse.model_validate(list_in_board).model_dump(
-        mode="json"
+    list_data = ListResponse.model_validate(list_in_board).model_dump(mode="json")
+    board_channel = f"boards:{data['list_data'].board_id}"
+    await manager.emit_to_channel(
+        channel=board_channel, event="list_updated", list_data=list_data
     )
-    if channel_name in manager.channels:
-        for websocket in manager.channels[channel_name]:
-            await manager.send_personal_message(
-                websocket=websocket,
-                message={
-                    "event": "list_updated",
-                    "list_data": list_data_validate,
-                },
-            )
     return list_in_board
 
 
@@ -164,18 +150,12 @@ async def delete_list(
                 "msg": "List not found.",
             },
         )
+    board_id = board.id
+    list_id = list_in_board.id
+    # list_data = ListResponse.model_validate(list_in_board).model_dump(mode="json")
     await db.delete(list_in_board)
-    channel_name = f"boards:{board.id}"
-    list_data_validate = ListResponse.model_validate(list_in_board).model_dump(
-        mode="json"
-    )
-    if channel_name in manager.channels:
-        for websocket in manager.channels[channel_name]:
-            await manager.send_personal_message(
-                websocket=websocket,
-                message={
-                    "event": "list_removed",
-                    "list_id": list_in_board.id,
-                },
-            )
     await db.commit()
+    board_channel = f"boards:{board_id}"
+    await manager.emit_to_channel(
+        channel=board_channel, event="list_removed", list_id=list_id
+    )

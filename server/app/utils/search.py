@@ -1,12 +1,11 @@
 from typing import List, Union
 
+from app.models.boards import Board
+from app.models.users import User
+from app.schemas.boards import BoardResponse
+from app.schemas.users import UserPublicResponse
+from app.utils.db import AsyncSession
 from sqlalchemy import or_, select
-
-from ..models.boards import Board
-from ..models.users import User
-from ..schemas.boards import BoardResponse
-from ..schemas.users import UserPublicResponse
-from ..utils.db import AsyncSession
 
 
 # for search you can use like or ilike but ilike is for case insensitive seach that only postgresql supports

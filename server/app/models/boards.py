@@ -4,11 +4,10 @@ import uuid
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Optional
 
+from app.models.members import members_table
+from app.utils.db import Base
 from sqlalchemy import CheckConstraint, ForeignKey, Integer, String, Uuid, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
-
-from ..utils.db import Base
-from .members import members_table
 
 if TYPE_CHECKING:
     from .cards import Card

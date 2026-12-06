@@ -1,16 +1,15 @@
 # import uuid
 from typing import List, Optional
 
+from app.models.users import User
+from app.schemas.users import UserCreateRequest, UserUpdateRequest
+from app.utils.auth import set_password, verify_password
+from app.utils.db import get_order_column
+from app.utils.file import delete_profile_image
 from fastapi import HTTPException, status
 from pymysql import IntegrityError
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from ..models.users import User
-from ..schemas.users import UserCreateRequest, UserUpdateRequest
-from ..utils.auth import set_password, verify_password
-from ..utils.db import get_order_column
-from ..utils.file import delete_profile_image
 
 
 class UserCRUD:
@@ -154,7 +153,7 @@ class UserCRUD:
             if result.scalars().first():
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
-                    detail={"field": "email", "msg": "Email already registered"},
+                    detail={"field": "email", "msg": "Email already registered."},
                 )
         password_changing = user_data.password is not None
         if password_changing:
@@ -162,7 +161,7 @@ class UserCRUD:
             if user_data.oldpass is None:
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
-                    detail={"field": "oldpass", "msg": "Current password is required"},
+                    detail={"field": "oldpass", "msg": "Current password is required."},
                 )
             # schema validator runs before this you may never need this
             if user_data.password != user_data.confirm:
@@ -170,7 +169,7 @@ class UserCRUD:
                     status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                     detail={
                         "field": "confirm",
-                        "msg": "Passwords doesnt match",
+                        "msg": "Passwords doesn't match",
                     },
                 )
             if not verify_password(
@@ -178,7 +177,7 @@ class UserCRUD:
             ):  # check arg order!
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
-                    detail={"field": "oldpass", "msg": "Old password is not correct"},
+                    detail={"field": "oldpass", "msg": "Old password is not correct."},
                 )
             # password == confirm already guaranteed by model_validator
         # ---- 2. Apply changes ----

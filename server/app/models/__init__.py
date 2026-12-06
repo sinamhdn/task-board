@@ -4,19 +4,19 @@ logger = logging.getLogger(f"models init logger: Filename -> {__name__}")
 
 logger.info(">>> app.models.__init__ START")
 
-from .boards import Board
+from app.models.boards import Board
 
 logger.info(">>> boards ok")
-from .cards import Card
+from app.models.cards import Card
 
 logger.info(">>> cards ok")
-from .lists import List
+from app.models.lists import List
 
 logger.info(">>> lists ok")
-from .members import members_table
+from app.models.members import members_table
 
 logger.info(">>> members ok")
-from .users import User
+from app.models.users import User
 
 logger.info(">>> users ok")
 

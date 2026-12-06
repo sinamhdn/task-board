@@ -2,9 +2,8 @@ import uuid
 from datetime import datetime
 from typing import Optional
 
+from app.schemas.card import CardResponse
 from pydantic import BaseModel, ConfigDict, Field
-
-from ..schemas.card import CardResponse
 
 
 class ListCreateRequest(BaseModel):

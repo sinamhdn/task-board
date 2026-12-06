@@ -1,6 +1,9 @@
 import logging
 from typing import Dict, Set
 
+from app.crud.users import UserCRUD
+from app.utils.auth import verify_access_token
+from app.utils.db import AsyncSession
 from fastapi import (
     WebSocket,
     WebSocketDisconnect,
@@ -8,11 +11,8 @@ from fastapi import (
 )
 from fastapi.websockets import WebSocketState
 
-from ..crud.users import UserCRUD
-from ..utils.auth import verify_access_token
-from .db import AsyncSession
-
 logger = logging.getLogger(name=f"websocket utilities logger: filename -> {__name__}")
+from app.utils.users import get_board_channels_user_is_member
 
 
 class ConnectionManager:
@@ -229,16 +229,76 @@ class ConnectionManager:
         # ---DEBUGGING BLOCK---
         return user
 
-    async def router_broadcast(self, channel_name: str, event: str, data: Dict):
-        if channel_name in self.channels:
-            for websocket in self.channels[channel_name]:
-                await manager.send_personal_message(
-                    websocket=websocket,
-                    message={
-                        "event": event,
-                        "data": data,
-                    },
-                )
+    async def emit_to_channel(self, channel: str, event: str, **payload):
+        """Send an event to every websocket subscribed to `channel`."""
+        if channel not in self.channels:
+            return
+        message = {"event": event, **payload}
+        # list() copy – send_personal_message may mutate the set on failure
+        for ws in list(self.channels[channel]):
+            await self.send_personal_message(websocket=ws, message=message)
+
+    async def emit_to_channel_list(
+        self,
+        channels: list[str] | None,
+        event: str,
+        **payload,
+    ) -> None:
+        """Emit `event` (with payload) to every channel. No-op if none exist."""
+        if channels is None:
+            return
+        for channel in channels:
+            await self.emit_to_channel(channel, event, **payload)
+
+    async def emit_to_user(self, user_id: int, event: str, **payload):
+        """Send an event to all of a user's connections (personal channel).
+        Auto-populates `users:{id}` from active_connections so callers don't
+        have to worry about whether the channel was created yet.
+        """
+        user_channel = f"users:{user_id}"
+        if user_id in self.active_connections:
+            self.channels.setdefault(user_channel, set()).update(
+                self.active_connections[user_id]
+            )
+        if user_channel not in self.channels:
+            return  # user is offline
+        message = {"event": event, **payload}
+        for ws in list(self.channels[user_channel]):
+            await self.send_personal_message(websocket=ws, message=message)
+
+    def subscribe_user_to_channel(self, user_id: int, channel: str):
+        """Add all of a user's current connections to a channel (if online)."""
+        if user_id not in self.active_connections:
+            return
+        self.channels.setdefault(channel, set()).update(
+            self.active_connections[user_id]
+        )
+
+    def unsubscribe_user_from_channel(self, user_id: int, channel: str):
+        """Remove all of a user's connections from a channel."""
+        if user_id not in self.active_connections or channel not in self.channels:
+            return
+        for ws in self.active_connections[user_id]:
+            self.channels[channel].discard(ws)
+        if not self.channels[channel]:
+            self.channels.pop(channel, None)
+
+    async def notify_membered_boards(
+        self,
+        db: AsyncSession,
+        user_id: int,
+        event: str,
+        **payload,
+    ) -> None:
+        """Convenience wrapper: find channels for a user, then emit to them."""
+        channels = await get_board_channels_user_is_member(db, user_id)
+        if channels is None:
+            return
+        await self.emit_to_channel_list(channels, event, **payload)
+
+    def drop_channel(self, channel: str):
+        """Remove a channel entirely (cleanup)."""
+        self.channels.pop(channel, None)
 
 
 class ClientConnectionManager:

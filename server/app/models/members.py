@@ -1,6 +1,5 @@
+from app.utils.db import Base
 from sqlalchemy import Column, ForeignKey, Table
-
-from ..utils.db import Base
 
 members_table = Table(
     "members",

@@ -4,14 +4,13 @@ from datetime import UTC, datetime, timedelta
 from typing import Annotated, Dict
 
 import jwt
+from app.models.users import User
+from app.settings import settings
+from app.utils.db import AnnotatedAsyncDBSession, AsyncSession, get_async_db_session
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from pwdlib import PasswordHash
 from sqlalchemy import select
-
-from ..models.users import User
-from ..settings import settings
-from .db import AnnotatedAsyncDBSession, AsyncSession, get_async_db_session
 
 logger = logging.getLogger(f"auth utilities logger: filename -> {__name__}")
 pwd_hash = PasswordHash.recommended()
