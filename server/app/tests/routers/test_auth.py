@@ -57,6 +57,16 @@ async def test_user_does_not_exist(client, db_session):
 # fixture will import registered_user
 @pytest.mark.asyncio
 async def test_login_user(client, registered_user):
+    await registered_user(
+        {
+            "first_name": "Test",
+            "last_name": "User",
+            "email": "test@example.com",
+            "password": "Password123",
+            "confirm": "Password123",
+        }
+    )
+
     response = await client.post(
         "/api/v1/auth/login",
         data={

@@ -108,22 +108,29 @@ async def client(db_session):
 
 @pytest_asyncio.fixture
 async def registered_user(client):
-    response = await client.post(
-        "/api/v1/auth/register",
-        json={
+    async def _register(user_info):
+        response = await client.post(
+            "/api/v1/auth/register",
+            json=user_info,
+        )
+        assert response.status_code == 201, response.text
+        return response.json()
+
+    return _register
+
+
+@pytest_asyncio.fixture
+async def authenticated_client(client, registered_user):
+    # pytest automaticatically runs the functions with matching name to the argument but here we return a function so we need to run it
+    await registered_user(
+        {
             "first_name": "Test",
             "last_name": "User",
             "email": "test@example.com",
             "password": "Password123",
             "confirm": "Password123",
-        },
+        }
     )
-    assert response.status_code == 201, response.text
-    return response.json()
-
-
-@pytest_asyncio.fixture
-async def authenticated_client(client, registered_user):
     # Replace these fields with the actual response fields
     # returned by your login endpoint.
     response = await client.post(
@@ -208,6 +215,43 @@ async def user_factory(client):
     return create_user
 
 
+# pytest will run code after yield in cleanup phase of test
+@pytest_asyncio.fixture
+async def authenticated_client_factory(db_session, registered_user):
+    clients = []
+
+    async def _make(email, first_name="Test", last_name="User"):
+        await registered_user(
+            {
+                "first_name": first_name,
+                "last_name": last_name,
+                "email": email,
+                "password": "Password123",
+                "confirm": "Password123",
+            }
+        )
+
+        async def override_get_db():
+            yield db_session
+
+        app.dependency_overrides[get_async_db_session] = override_get_db
+        c = AsyncClient(transport=ASGITransport(app=app), base_url="http://test")
+        clients.append(c)
+        r = await c.post(
+            "/api/v1/auth/login",
+            data={"username": email, "password": "Password123"},
+        )
+        assert r.status_code == 200, r.text
+        c.headers["Authorization"] = f"Bearer {r.json()['access_token']}"
+        return c
+
+    yield _make
+
+    for c in clients:
+        await c.aclose()
+    app.dependency_overrides.clear()
+
+
 @pytest.fixture
 def capture_files(monkeypatch):
     """
@@ -265,10 +309,13 @@ def make_image_bytes():
 
 
 @pytest_asyncio.fixture
-async def board_factory(authenticated_client):
-    user_list = ["alice@example.com", "bob@example.com", "charlie@example.com"]
+async def board_factory(user_factory):
+    await user_factory("alice@example.com")
+    await user_factory("bob@example.com")
+    await user_factory("charlie@example.com")
 
     async def create_board(
+        authenticated_client,
         board_name,
     ):
         payload = {
@@ -281,14 +328,15 @@ async def board_factory(authenticated_client):
         )
 
         assert board_res.status_code == 201, board_res.text
+        board_created = board_res.json()
 
-        for user in user_list:
+        user_mail_list = ["alice@example.com", "bob@example.com", "charlie@example.com"]
+        for user_mail in user_mail_list:
             member_res = await authenticated_client.post(
-                f"/api/v1/boards/{board_res.id}/add-member",
-                json={"board_member_email": user.email},
+                f"/api/v1/boards/{board_created["id"]}/add-member",
+                json={"board_member_email": user_mail},
             )
-
-            assert member_res.status_code == 201, member_res.text
+            assert member_res.status_code == 200, member_res.text
 
         return board_res.json()
 
@@ -296,10 +344,11 @@ async def board_factory(authenticated_client):
 
 
 @pytest_asyncio.fixture
-async def list_factory(authenticated_client, board_factory):
+async def list_factory(board_factory):
     board = await board_factory("board")
 
     async def create_list(
+        authenticated_client,
         list_name,
     ):
         payload = {
@@ -318,11 +367,12 @@ async def list_factory(authenticated_client, board_factory):
 
 
 @pytest_asyncio.fixture
-async def card_factory(authenticated_client, board_factory, list_factory):
+async def card_factory(board_factory, list_factory):
     board = await board_factory("board")
     board_list = await list_factory("list")
 
     async def create_card(
+        authenticated_client,
         card_name,
     ):
         payload = {

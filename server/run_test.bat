@@ -16,7 +16,10 @@ uv run pytest
 @REM  uv run pytest tests/test_auth.py -v
 
 @REM  run one specific test
-@REM  uv run pytest tests/test_auth.py::test_register_user -v
+@REM  uv run pytest app/tests/routers/test_auth.py::test_register_user -v
 
 @REM  run test with full traceback
 @REM  uv run pytest app/tests/routers/test_auth.py::test_register_user -vv -s --tb=long
+
+@REM  run a specific test without full path
+@REM  uv run pytest -k "test_get_board_members"

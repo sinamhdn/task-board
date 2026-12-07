@@ -7,7 +7,7 @@ from app.settings import settings
 
 
 @pytest.mark.asyncio
-async def test_not_authenticated(client, user_factory):
+async def test_not_authenticated_users(client, user_factory):
     await user_factory("alice@example.com")
     await user_factory("bob@example.com")
     await user_factory("charlie@example.com")

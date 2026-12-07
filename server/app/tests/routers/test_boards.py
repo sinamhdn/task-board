@@ -1,9 +1,11 @@
+import json
+
 import pytest
 from app.schemas.boards import BoardResponse
 
 
 @pytest.mark.asyncio
-async def test_not_authenticated(client, user_factory):
+async def test_not_authenticated_boards(client, user_factory):
     await user_factory("alice@example.com")
     await user_factory("bob@example.com")
     await user_factory("charlie@example.com")
@@ -56,10 +58,10 @@ async def test_not_authenticated(client, user_factory):
 
 @pytest.mark.asyncio
 async def test_get_boards(authenticated_client, board_factory):
-    await board_factory("board1")
-    await board_factory("board2")
-    await board_factory("board3")
-    await board_factory("board4")
+    await board_factory(authenticated_client, "board1")
+    await board_factory(authenticated_client, "board2")
+    await board_factory(authenticated_client, "board3")
+    await board_factory(authenticated_client, "board4")
 
     response = await authenticated_client.get("/api/v1/boards")
     assert response.status_code == 200, response.text
@@ -71,10 +73,10 @@ async def test_get_boards(authenticated_client, board_factory):
 
 @pytest.mark.asyncio
 async def test_get_board_by_id(authenticated_client, board_factory):
-    await board_factory("board1")
-    await board_factory("board2")
-    await board_factory("board3")
-    await board_factory("board4")
+    await board_factory(authenticated_client, "board1")
+    await board_factory(authenticated_client, "board2")
+    await board_factory(authenticated_client, "board3")
+    await board_factory(authenticated_client, "board4")
 
     response = await authenticated_client.get("/api/v1/boards/3")
     assert response.status_code == 200, response.text
@@ -126,10 +128,10 @@ async def test_create_board(authenticated_client):
 
 @pytest.mark.asyncio
 async def test_update_board(authenticated_client, board_factory):
-    await board_factory("board1")
-    await board_factory("board2")
-    await board_factory("board3")
-    await board_factory("board4")
+    await board_factory(authenticated_client, "board1")
+    await board_factory(authenticated_client, "board2")
+    await board_factory(authenticated_client, "board3")
+    await board_factory(authenticated_client, "board4")
 
     payload = {
         "board_name": "board_updated",
@@ -165,10 +167,10 @@ async def test_update_board(authenticated_client, board_factory):
 
 @pytest.mark.asyncio
 async def test_delete_board(authenticated_client, board_factory):
-    await board_factory("board1")
-    await board_factory("board2")
-    await board_factory("board3")
-    await board_factory("board4")
+    await board_factory(authenticated_client, "board1")
+    await board_factory(authenticated_client, "board2")
+    await board_factory(authenticated_client, "board3")
+    await board_factory(authenticated_client, "board4")
 
     response = await authenticated_client.delete("/api/v1/boards/2")
     assert response.status_code == 204, response.text
@@ -191,12 +193,128 @@ async def test_delete_board(authenticated_client, board_factory):
 
 
 @pytest.mark.asyncio
-async def test_get_board_members(authenticated_client, board_factory, user_factory):
-    await user_factory("alice@example.com")
-    await user_factory("bob@example.com")
-    await user_factory("charlie@example.com")
+async def test_get_board_members(
+    authenticated_client, authenticated_client_factory, board_factory
+):
+    await board_factory(authenticated_client, "board1")
+    await board_factory(authenticated_client, "board2")
+    await board_factory(authenticated_client, "board3")
+    await board_factory(authenticated_client, "board4")
 
-    await board_factory("board1")
-    await board_factory("board2")
-    await board_factory("board3")
-    await board_factory("board4")
+    user2 = await authenticated_client_factory("test2@example.com")
+    await board_factory(user2, "board5")
+
+    response = await authenticated_client.get("/api/v1/boards/2/members")
+    assert response.status_code == 200, response.text
+    response_processed = json.loads(response.text)
+    assert len(response_processed) == 4
+    user_mail_list = [
+        "test@example.com",
+        "alice@example.com",
+        "bob@example.com",
+        "charlie@example.com",
+    ]
+    for member in response_processed:
+        assert member["email"] in user_mail_list
+
+    response2 = await authenticated_client.get("/api/v1/boards/5/members")
+    assert response2.status_code == 403, response2.text
+    assert response2.json() == {
+        "detail": [
+            {"field": "server_error", "msg": "Not authorized to get board members."}
+        ]
+    }
+
+    print("\nResponses")
+    print(f"Success response: {response.text}")
+    print(f"Error response: {response2.text}")
+
+
+@pytest.mark.asyncio
+async def test_get_board_member_by_id(
+    authenticated_client, authenticated_client_factory, board_factory
+):
+    await board_factory(authenticated_client, "board1")
+    await board_factory(authenticated_client, "board2")
+    await board_factory(authenticated_client, "board3")
+    await board_factory(authenticated_client, "board4")
+
+    user2 = await authenticated_client_factory("test2@example.com")
+    await board_factory(user2, "board5")
+
+    response = await authenticated_client.get("/api/v1/boards/2/members/1")
+    assert response.status_code == 200, response.text
+    response_processed = json.loads(response.text)
+    assert response_processed["email"] == "test@example.com"
+
+    response2 = await authenticated_client.get("/api/v1/boards/5/members/1")
+    assert response2.status_code == 403, response2.text
+    assert response2.json() == {
+        "detail": [
+            {"field": "server_error", "msg": "Not authorized to get this board member."}
+        ]
+    }
+
+    print("\nResponses")
+    print(f"Success response: {response.text}")
+    print(f"Error response: {response2.text}")
+
+
+@pytest.mark.asyncio
+async def test_get_board_add_member(
+    authenticated_client, authenticated_client_factory, board_factory
+):
+    await board_factory(authenticated_client, "board1")
+    await board_factory(authenticated_client, "board2")
+    await board_factory(authenticated_client, "board3")
+    await board_factory(authenticated_client, "board4")
+
+    user2 = await authenticated_client_factory("test2@example.com")
+    await board_factory(user2, "board5")
+
+    response = await authenticated_client.get("/api/v1/boards/2/members/1")
+    assert response.status_code == 200, response.text
+    response_processed = json.loads(response.text)
+    assert response_processed["email"] == "test@example.com"
+
+    response2 = await authenticated_client.get("/api/v1/boards/5/members/1")
+    assert response2.status_code == 403, response2.text
+    assert response2.json() == {
+        "detail": [
+            {"field": "server_error", "msg": "Not authorized to get this board member."}
+        ]
+    }
+
+    print("\nResponses")
+    print(f"Success response: {response.text}")
+    print(f"Error response: {response2.text}")
+
+
+@pytest.mark.asyncio
+async def test_get_board_delete_member(
+    authenticated_client, authenticated_client_factory, board_factory
+):
+    await board_factory(authenticated_client, "board1")
+    await board_factory(authenticated_client, "board2")
+    await board_factory(authenticated_client, "board3")
+    await board_factory(authenticated_client, "board4")
+
+    user2 = await authenticated_client_factory("test2@example.com")
+    await board_factory(user2, "board5")
+
+    response = await authenticated_client.delete("/api/v1/boards/2/members/1")
+    assert response.status_code == 200, response.text
+    response_processed = json.loads(response.text)
+    assert response_processed["email"] == "test@example.com"
+
+    response2 = await authenticated_client.delete("/api/v1/boards/5/members/1")
+    assert response2.status_code == 403, response2.text
+    assert response2.json() == {
+        "detail": [
+            {"field": "server_error", "msg": "Not authorized to get this board member."}
+        ]
+    }
+
+    print("\nResponses")
+    print(f"Success response: {response.text}")
+    print(f"Error response: {response2.text}")
