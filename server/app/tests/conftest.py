@@ -118,7 +118,7 @@ async def registered_user(client):
             "confirm": "Password123",
         },
     )
-    assert response.status_code == 200, response.text
+    assert response.status_code == 201, response.text
     return response.json()
 
 
@@ -173,7 +173,7 @@ async def multiple_users_list(client):
             json=user_data,
         )
 
-        assert response.status_code == 200, response.text
+        assert response.status_code == 201, response.text
         registered_users.append(response.json())
 
     return registered_users
@@ -202,7 +202,7 @@ async def user_factory(client):
             json=payload,
         )
 
-        assert response.status_code == 200, response.text
+        assert response.status_code == 201, response.text
         return response.json()
 
     return create_user
@@ -265,7 +265,8 @@ def make_image_bytes():
 
 
 @pytest_asyncio.fixture
-async def board_factory(client):
+async def board_factory(authenticated_client):
+    user_list = ["alice@example.com", "bob@example.com", "charlie@example.com"]
 
     async def create_board(
         board_name,
@@ -274,20 +275,29 @@ async def board_factory(client):
             "board_name": board_name,
         }
 
-        response = await client.post(
+        board_res = await authenticated_client.post(
             "/api/v1/boards",
             json=payload,
         )
 
-        assert response.status_code == 200, response.text
-        return response.json()
+        assert board_res.status_code == 201, board_res.text
+
+        for user in user_list:
+            member_res = await authenticated_client.post(
+                f"/api/v1/boards/{board_res.id}/add-member",
+                json={"board_member_email": user.email},
+            )
+
+            assert member_res.status_code == 201, member_res.text
+
+        return board_res.json()
 
     return create_board
 
 
 @pytest_asyncio.fixture
-async def list_factory(client, board_factory):
-    await board_factory("board")
+async def list_factory(authenticated_client, board_factory):
+    board = await board_factory("board")
 
     async def create_list(
         list_name,
@@ -296,19 +306,21 @@ async def list_factory(client, board_factory):
             "list_name": list_name,
         }
 
-        response = await client.post(
+        response = await authenticated_client.post(
             "/api/v1/lists",
             json=payload,
         )
 
-        assert response.status_code == 200, response.text
+        assert response.status_code == 201, response.text
         return response.json()
 
     return create_list
 
 
 @pytest_asyncio.fixture
-async def card_factory(client):
+async def card_factory(authenticated_client, board_factory, list_factory):
+    board = await board_factory("board")
+    board_list = await list_factory("list")
 
     async def create_card(
         card_name,
@@ -317,12 +329,12 @@ async def card_factory(client):
             "card_name": card_name,
         }
 
-        response = await client.post(
+        response = await authenticated_client.post(
             "/api/v1/cards",
             json=payload,
         )
 
-        assert response.status_code == 200, response.text
+        assert response.status_code == 201, response.text
         return response.json()
 
     return create_card

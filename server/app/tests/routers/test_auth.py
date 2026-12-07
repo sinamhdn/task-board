@@ -24,7 +24,7 @@ async def test_register_user(client):
         "/api/v1/auth/register",
         json=payload,
     )
-    assert response.status_code == 200, response.text
+    assert response.status_code == 201, response.text
 
     user = UserPrivateResponse.model_validate(response.json())
     assert user.first_name == "testfirst"

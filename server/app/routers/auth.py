@@ -37,7 +37,9 @@ async def login_user(
     return TokenResponse(access_token=access_token, token_type="bearer")
 
 
-@router.post("/register", response_model=UserPrivateResponse)
+@router.post(
+    "/register", response_model=UserPrivateResponse, status_code=status.HTTP_201_CREATED
+)
 async def register_user(
     user_data: UserCreateRequest,
     db: AnnotatedAsyncDBSession,

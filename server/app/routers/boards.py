@@ -165,7 +165,9 @@ async def delete_board(
     current_user: AnnotatedCurrentUser,
     db: AnnotatedAsyncDBSession,
 ):
-    query_db = await db.execute(select(Board).where(Board.id == board_id))
+    query_db = await db.execute(
+        select(Board).options(selectinload(Board.members)).where(Board.id == board_id)
+    )
     board = query_db.scalars().first()
     if not board:
         raise HTTPException(
@@ -185,6 +187,7 @@ async def delete_board(
         )
     # Capture member IDs before deletion
     board_data = BoardResponseWithMembers.model_validate(board).model_dump(mode="json")
+    member_ids = [m.id for m in board.members]
     await db.delete(board)
     await db.commit()
     # Notify board channel (all members viewing the board)
@@ -194,7 +197,6 @@ async def delete_board(
     )
     manager.drop_channel(channel=board_channel)
     # Notify each member's personal channel + cleanup
-    member_ids = [m.id for m in board.members]
     for member_id in member_ids:
         await manager.emit_to_user(
             user_id=member_id, event="board_removed", board_data=board_data

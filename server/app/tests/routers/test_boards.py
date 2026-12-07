@@ -1,4 +1,5 @@
 import pytest
+from app.schemas.boards import BoardResponse
 
 
 @pytest.mark.asyncio
@@ -51,3 +52,151 @@ async def test_not_authenticated(client, user_factory):
     print(f"Error response: {response3.text}")
     print(f"Error response: {response4.text}")
     print(f"Error response: {response5.text}")
+
+
+@pytest.mark.asyncio
+async def test_get_boards(authenticated_client, board_factory):
+    await board_factory("board1")
+    await board_factory("board2")
+    await board_factory("board3")
+    await board_factory("board4")
+
+    response = await authenticated_client.get("/api/v1/boards")
+    assert response.status_code == 200, response.text
+    assert len(response.json()) == 4
+
+    print("\nResponses")
+    print(f"Success response: {response.text}")
+
+
+@pytest.mark.asyncio
+async def test_get_board_by_id(authenticated_client, board_factory):
+    await board_factory("board1")
+    await board_factory("board2")
+    await board_factory("board3")
+    await board_factory("board4")
+
+    response = await authenticated_client.get("/api/v1/boards/3")
+    assert response.status_code == 200, response.text
+
+    response2 = await authenticated_client.get("/api/v1/boards/100")
+    assert response2.status_code == 404, response2.text
+    assert response2.json() == {
+        "detail": [{"field": "server_error", "msg": "Board not found."}]
+    }
+
+    print("\nResponses")
+    print(f"Success response: {response.text}")
+    print(f"Error response: {response2.text}")
+
+
+@pytest.mark.asyncio
+async def test_create_board(authenticated_client):
+    payload = {
+        "board_name": "newboard",
+    }
+
+    response = await authenticated_client.post(
+        "/api/v1/boards",
+        json=payload,
+    )
+    assert response.status_code == 201, response.text
+
+    board = BoardResponse.model_validate(response.json())
+    assert board.name == "newboard"
+
+    response2 = await authenticated_client.post(
+        "/api/v1/boards",
+        json={},
+    )
+    assert response2.status_code == 422, response2.text
+    assert response2.json() == {
+        "detail": [
+            {
+                "field": "board_name",
+                "msg": "Field required.",
+            }
+        ]
+    }
+
+    print("\nResponses")
+    print(f"Success response: {response.text}")
+    print(f"Error response: {response2.text}")
+
+
+@pytest.mark.asyncio
+async def test_update_board(authenticated_client, board_factory):
+    await board_factory("board1")
+    await board_factory("board2")
+    await board_factory("board3")
+    await board_factory("board4")
+
+    payload = {
+        "board_name": "board_updated",
+    }
+
+    response = await authenticated_client.patch(
+        "/api/v1/boards/2",
+        json=payload,
+    )
+    assert response.status_code == 200, response.text
+
+    board = BoardResponse.model_validate(response.json())
+    assert board.name == "board_updated"
+
+    response2 = await authenticated_client.patch(
+        "/api/v1/boards/100",
+        json=payload,
+    )
+    assert response2.status_code == 404, response2.text
+    assert response2.json() == {
+        "detail": [
+            {
+                "field": "server_error",
+                "msg": "Board not found.",
+            }
+        ]
+    }
+
+    print("\nResponses")
+    print(f"Success response: {response.text}")
+    print(f"Error response: {response2.text}")
+
+
+@pytest.mark.asyncio
+async def test_delete_board(authenticated_client, board_factory):
+    await board_factory("board1")
+    await board_factory("board2")
+    await board_factory("board3")
+    await board_factory("board4")
+
+    response = await authenticated_client.delete("/api/v1/boards/2")
+    assert response.status_code == 204, response.text
+    assert response.text == ""  # 204 has no body
+    assert "X-Logout-Required" not in response.headers  # board delete ≠ logout
+
+    # Token is still valid; the board is gone
+    gone = await authenticated_client.get("/api/v1/boards/2")
+    assert gone.status_code == 404, gone.text
+    assert gone.json() == {
+        "detail": [{"field": "server_error", "msg": "Board not found."}]
+    }
+
+    # Deleting again → 404
+    response2 = await authenticated_client.delete("/api/v1/boards/2")
+    assert response2.status_code == 404, response2.text
+    assert response2.json() == {
+        "detail": [{"field": "server_error", "msg": "Board not found."}]
+    }
+
+
+@pytest.mark.asyncio
+async def test_get_board_members(authenticated_client, board_factory, user_factory):
+    await user_factory("alice@example.com")
+    await user_factory("bob@example.com")
+    await user_factory("charlie@example.com")
+
+    await board_factory("board1")
+    await board_factory("board2")
+    await board_factory("board3")
+    await board_factory("board4")

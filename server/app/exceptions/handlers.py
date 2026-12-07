@@ -69,7 +69,7 @@ def general_http_exception_handler(request: Request, exception: Exception) -> Re
         {
             "status_code": exc.status_code,
             "title": exc.status_code,
-            "message": {"field": field, "msg": msg},
+            "message": {"field": field, "msg": _with_period(msg)},
         },
         status_code=exc.status_code,
     )
@@ -84,9 +84,9 @@ def validation_exception_handler(request: Request, exception: Exception) -> Resp
     for error in exc.errors():
         loc = error.get("loc") or ()
         raw_fields = loc[-1] if loc else None
-        msg = str(error.get("msg") or "Unknown validation error")
+        msg = str(error.get("msg") or "Unknown validation error.")
         if isinstance(raw_fields, str) and raw_fields in form_fields:
-            errors.append({"field": raw_fields, "msg": msg})
+            errors.append({"field": raw_fields, "msg": _with_period(msg)})
         else:
             errors.append({"field": "server_error", "msg": _with_period(msg)})
 
@@ -116,7 +116,7 @@ def unhandled_exception_handler(request: Request, exc: Exception) -> Response:
         return JSONResponse(
             status_code=500,
             content={
-                "detail": [{"field": "server_error", "msg": "Internal server error"}]
+                "detail": [{"field": "server_error", "msg": "Internal server error."}]
             },
         )
 
