@@ -44,7 +44,7 @@ async def get_all_lists(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={
                 "field": "server_error",
-                "msg": "no list item found.",
+                "msg": "No list item found.",
             },
         )
     return list(lists_inside_board)

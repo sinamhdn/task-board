@@ -299,7 +299,7 @@ async def get_board_member_by_id(
     )
 
 
-@router.post(
+@router.patch(
     "/{board_id}/add-member",
     response_model=UserPublicResponse,
     status_code=status.HTTP_200_OK,
@@ -319,7 +319,7 @@ async def add_new_board_member(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={
                 "field": "server_error",
-                "msg": "Board not found",
+                "msg": "Board not found.",
             },
         )
     if board_member_data.board_member_email == current_user.email:
@@ -422,7 +422,7 @@ async def delete_board_member(
     board_members_id_list = [x.id for x in board.members]
     if member_id not in board_members_id_list:
         raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
+            status_code=status.HTTP_404_NOT_FOUND,
             detail={
                 "field": "server_error",
                 "msg": "Board member does not exist.",

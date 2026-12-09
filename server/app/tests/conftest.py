@@ -332,7 +332,7 @@ async def board_factory(user_factory):
 
         user_mail_list = ["alice@example.com", "bob@example.com", "charlie@example.com"]
         for user_mail in user_mail_list:
-            member_res = await authenticated_client.post(
+            member_res = await authenticated_client.patch(
                 f"/api/v1/boards/{board_created["id"]}/add-member",
                 json={"board_member_email": user_mail},
             )
@@ -344,22 +344,14 @@ async def board_factory(user_factory):
 
 
 @pytest_asyncio.fixture
-async def list_factory(board_factory):
-    board = await board_factory("board")
-
-    async def create_list(
-        authenticated_client,
-        list_name,
-    ):
-        payload = {
-            "list_name": list_name,
-        }
+async def list_factory():
+    async def create_list(authenticated_client, list_name, board_id):
+        payload = {"list_name": list_name, "board_id": board_id}
 
         response = await authenticated_client.post(
             "/api/v1/lists",
             json=payload,
         )
-
         assert response.status_code == 201, response.text
         return response.json()
 
@@ -367,15 +359,14 @@ async def list_factory(board_factory):
 
 
 @pytest_asyncio.fixture
-async def card_factory(board_factory, list_factory):
-    board = await board_factory("board")
-    board_list = await list_factory("list")
+async def card_factory():
 
-    async def create_card(
-        authenticated_client,
-        card_name,
-    ):
+    async def create_card(authenticated_client, card_name, list_id, board_id):
+        # board_list = await list_factory(authenticated_client, "list")
+
         payload = {
+            "list_id": list_id,
+            "board_id": board_id,
             "card_name": card_name,
         }
 

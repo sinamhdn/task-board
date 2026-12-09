@@ -189,7 +189,7 @@ export const addBoardMember = createAsyncThunk<
     { dispatch, rejectWithValue },
   ) => {
     try {
-      const response = await axios_base.post(
+      const response = await axios_base.patch(
         `/api/v1/boards/${boardId}/add-member`,
         {
           board_member_email: boardMemberEmail,
